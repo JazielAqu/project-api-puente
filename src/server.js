@@ -3,10 +3,20 @@ import express from 'express'
 import cors from 'cors'
 import morgan from 'morgan'
 import router from './router.js'
+import { Server } from 'socket.io'
+import { createServer } from 'node:http'
 
 // init app and port
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
+const server = createServer(app);
+
+// need to use cors to allow a specific url to connect
+const io = new Server(3001, {
+  cors: {
+    origin: 'http://localhost:5173'
+  }
+})
 
 // set up cors, morgan, json middleware
 app.use(cors())
@@ -22,7 +32,21 @@ app.use((err, _req, res, _next) => {
   res.status( err.status || 500).json({ error: (err.message || 'Unexpected server error') });
 });
 
+
+// init socket and print on connect/disconnect
+io.on('connection', (socket) => {
+  console.log(`User connected: ${socket.id}`);
+  socket.on('disconnect', () => {
+    console.log('user disconnected');
+  });
+});
+
+// the docs LIE TO YOU 
+// YOU DO NOT NEED THIS
+// only put server to listen
+// // io.listen(PORT)
+
 // set server to listen on port
-app.listen(PORT, () => {
+server.listen(PORT, () => {
   console.log(`Puente API listening on port ${PORT}`);
 });

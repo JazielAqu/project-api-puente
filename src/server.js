@@ -6,6 +6,8 @@ import router from './router.js'
 import { Server } from 'socket.io'
 import { createServer } from 'node:http'
 
+import * as game from './controllers/gameRoomController.js'
+
 // init app and port
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -32,13 +34,30 @@ app.use((err, _req, res, _next) => {
   res.status( err.status || 500).json({ error: (err.message || 'Unexpected server error') });
 });
 
-
-// init socket and print on connect/disconnect
 io.on('connection', (socket) => {
   console.log(`User connected: ${socket.id}`);
+  
   socket.on('disconnect', () => {
     console.log('user disconnected');
   });
+
+  socket.on('reqCreate', (data) => {
+    game.createRoom(socket);
+  })
+
+  socket.on('exitRoom', (data) => {
+    let roomData = game.leaveRoom(socket, data)
+    io.to(data).emit('roomUpdate', roomData)
+    // emit null to user so they remove all gameData info
+    socket.emit('roomUpdate', null)
+  })
+
+  socket.on('reqJoin', (data) => {
+    let roomData = game.joinRoom(socket, data)
+    io.to(parseInt(data[0])).emit('roomUpdate', roomData)
+    // send to socket that just joined, doesn't seem to get it from emit
+    socket.emit('roomUpdate', roomData)
+  })
 });
 
 // the docs LIE TO YOU 

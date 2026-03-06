@@ -62,20 +62,29 @@ export function leaveRoom(socket, data) {
 export function joinRoom(socket, data) {
     // data structured = [code, displayName]
     console.log(data)
-    // check if room code is valid
-    if (rooms[data[0]] !== null) {
-        // check to make sure there is space in the room
-        if (rooms[data[0]].users.length < rooms[data[0]].max) {
-            // if valid, join room
-            socket.join(data[0])
-            rooms[data[0]].users.push(socket.id)
-            console.log(rooms)
-            // return success + room info
-            // emit to all users in the room so they get updated user list etc
-            return rooms[data[0]]
-        }
-        // else room full
+    const roomCode = String(Array.isArray(data) ? data[0] : data ?? '').trim()
+    if (!roomCode) {
         return null
+    }
+
+    const room = rooms[roomCode]
+    // check if room code is valid
+    if (room != null) {
+      // check if space in room
+      if (room.users.length < room.max) {
+        // if valid, join room
+        socket.join(roomCode)
+        if (!room.users.includes(socket.id)) {
+            room.users.push(socket.id)
+        }
+        console.log(rooms)
+        // return success + room info
+        // emit to all users in the room so they get updated user list etc
+        return room
+      }
+      
+      // else no space in room to join,
+      return null
     }
     // else return error: invalid room code
     return null

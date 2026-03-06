@@ -42,7 +42,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('reqCreate', (data) => {
-    game.createRoom(socket);
+    game.createRoom(socket, data);
   })
 
   socket.on('exitRoom', (data) => {

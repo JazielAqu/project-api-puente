@@ -54,7 +54,13 @@ io.on('connection', (socket) => {
 
   socket.on('reqJoin', (data) => {
     let roomData = game.joinRoom(socket, data)
-    io.to(parseInt(data[0])).emit('roomUpdate', roomData)
+    if (!roomData) {
+      socket.emit('roomJoinError', { message: 'Invalid room code.' })
+      return
+    }
+
+    const roomCode = String(Array.isArray(data) ? data[0] : data ?? '').trim()
+    io.to(roomCode).emit('roomUpdate', roomData)
     // send to socket that just joined, doesn't seem to get it from emit
     socket.emit('roomUpdate', roomData)
   })

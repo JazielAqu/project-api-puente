@@ -49,15 +49,23 @@ export function leaveRoom(socket, data) {
 export function joinRoom(socket, data) {
     // data structured = [code, displayName]
     console.log(data)
+    const roomCode = String(Array.isArray(data) ? data[0] : data ?? '').trim()
+    if (!roomCode) {
+        return null
+    }
+
+    const room = rooms[roomCode]
     // check if room code is valid
-    if (rooms[data[0]] !== null) {
+    if (room != null) {
         // if valid, join room
-        socket.join(data[0])
-        rooms[data[0]].users.push(socket.id)
+        socket.join(roomCode)
+        if (!room.users.includes(socket.id)) {
+            room.users.push(socket.id)
+        }
         console.log(rooms)
         // return success + room info
         // emit to all users in the room so they get updated user list etc
-        return rooms[data[0]]
+        return room
     }
     // else return error: invalid room code
     return null

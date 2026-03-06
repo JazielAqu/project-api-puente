@@ -69,6 +69,7 @@ const DEFAULT_SCRIPTS = [
 ];
 
 let didSeedDefaultScripts = false;
+const MAX_CO_LEARNING_PARTICIPANTS = 2;
 
 const sessionInclude = {
   participants: {
@@ -423,8 +424,23 @@ export async function joinCoLearningSession(payload = {}) {
     throw new ApiError(409, 'SESSION_ALREADY_COMPLETED', 'Session is already completed.');
   }
 
+  if (session.status === 'active') {
+    throw new ApiError(409, 'SESSION_ALREADY_ACTIVE', 'Session has already started.');
+  }
+
   const normalizedUserId = userId || `u_${randomUUID().slice(0, 8)}`;
-  const normalizedDisplayName = displayName || `Player ${session.participants.length + 1}`;
+  const existingParticipant = session.participants.find(
+    (participant) => participant.userId === normalizedUserId,
+  );
+
+  if (!existingParticipant && session.participants.length >= MAX_CO_LEARNING_PARTICIPANTS) {
+    throw new ApiError(409, 'SESSION_FULL', 'Session already has the maximum number of participants.', {
+      maxParticipants: MAX_CO_LEARNING_PARTICIPANTS,
+    });
+  }
+
+  const normalizedDisplayName =
+    displayName || existingParticipant?.displayName || `Player ${session.participants.length + 1}`;
 
   await prisma.coLearningParticipant.upsert({
     where: {

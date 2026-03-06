@@ -7,11 +7,24 @@ let rooms = {}
 
 // when user connects to create room, generate 4 digit unique code
 // then create and join a room w/ that code
-export function createRoom(socket) {
+export function createRoom(socket, data) {
+    // data is room type information :)
+    // loteria default
+    let max = 8
+    // if co-learning overwrite to 2 max players
+    if (data === 'cl') {
+        max = 2
+    }
+
     // create room ID/code
     let code = Math.floor(DIGITS + Math.random()*DIGITS)
     console.log(`Code generated: ${code}`)
-    rooms[code] = {users: [socket.id], "code": code}
+    rooms[code] = {users: [socket.id],
+                    "code": code,
+                    type: data,
+                    roomID: data+"_"+code,
+                    max: max,
+                    status: 'waiting'}
 
     // attach socket to room and emit gameData
     socket.join(code)
@@ -33,7 +46,7 @@ export function leaveRoom(socket, data) {
         }
 
         // if last user to leave, del room
-        if (userList.length === 0) {
+        if (userList.length <= 0) {
             delete rooms[data]
             return null
         }
@@ -57,6 +70,8 @@ export function joinRoom(socket, data) {
     const room = rooms[roomCode]
     // check if room code is valid
     if (room != null) {
+      // check if space in room
+      if (room.users.length < room.max) {
         // if valid, join room
         socket.join(roomCode)
         if (!room.users.includes(socket.id)) {
@@ -66,6 +81,10 @@ export function joinRoom(socket, data) {
         // return success + room info
         // emit to all users in the room so they get updated user list etc
         return room
+      }
+      
+      // else no space in room to join,
+      return null
     }
     // else return error: invalid room code
     return null

@@ -32,14 +32,16 @@ enum CoLearningSessionStatus {
 }
 
 model CoLearningScriptLesson {
-  scriptId  Int                    @id
-  title     String
-  topic     String
-  objective String?
-  createdAt DateTime               @default(now())
-  updatedAt DateTime               @updatedAt
-  lines     CoLearningScriptLine[]
-  sessions  CoLearningSession[]
+  scriptId          Int                    @id
+  title             String
+  topic             String
+  objective         String?
+  difficulty        String?
+  estimatedMinutes  Int?
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  lines             CoLearningScriptLine[]
+  sessions          CoLearningSession[]
 }
 
 model CoLearningScriptLine {

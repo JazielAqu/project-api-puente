@@ -7,6 +7,8 @@ const DEFAULT_SCRIPTS = [
     title: 'Family Introductions',
     topic: 'Introductions',
     objective: 'Practice greetings and introducing family members.',
+    difficulty: 'Beginner',
+    estimatedMinutes: 8,
     lines: [
       {
         lineNumber: 1,
@@ -39,6 +41,8 @@ const DEFAULT_SCRIPTS = [
     title: 'Ordering Food',
     topic: 'Ordering Food',
     objective: 'Practice simple restaurant ordering phrases.',
+    difficulty: 'Beginner',
+    estimatedMinutes: 10,
     lines: [
       {
         lineNumber: 1,
@@ -136,6 +140,8 @@ function mapScriptLesson(script, includeLines = true) {
     title: script.title,
     topic: script.topic,
     objective: script.objective,
+    difficulty: script.difficulty,
+    estimatedMinutes: script.estimatedMinutes,
     createdAt: script.createdAt,
     updatedAt: script.updatedAt,
   };
@@ -149,6 +155,24 @@ function mapScriptLesson(script, includeLines = true) {
   }
 
   return payload;
+}
+
+function mapLessonSummary(script) {
+  const estimatedMinutes = Number.isInteger(script.estimatedMinutes) && script.estimatedMinutes > 0
+    ? script.estimatedMinutes
+    : 10;
+
+  return {
+    id: script.scriptId,
+    lessonId: script.scriptId,
+    name: script.title,
+    title: script.title,
+    difficulty: script.difficulty || 'Beginner',
+    time: `${estimatedMinutes} min`,
+    estimatedTime: `${estimatedMinutes} min`,
+    estimatedMinutes,
+    topic: script.topic,
+  };
 }
 
 function mapSessionParticipant(participant) {
@@ -192,12 +216,16 @@ async function ensureDefaultScripts() {
         title: script.title,
         topic: script.topic,
         objective: script.objective,
+        difficulty: script.difficulty ?? null,
+        estimatedMinutes: script.estimatedMinutes ?? null,
       },
       create: {
         scriptId: script.scriptId,
         title: script.title,
         topic: script.topic,
         objective: script.objective,
+        difficulty: script.difficulty ?? null,
+        estimatedMinutes: script.estimatedMinutes ?? null,
       },
     });
 
@@ -359,6 +387,34 @@ export async function getScriptLessonById(scriptId) {
   }
 
   return mapScriptLesson(script, true);
+}
+
+export async function listLessonSummaries() {
+  await ensureDefaultScripts();
+
+  const scripts = await prisma.coLearningScriptLesson.findMany({
+    orderBy: { title: 'asc' },
+  });
+
+  return scripts.map(mapLessonSummary);
+}
+
+export async function getLessonScriptById(lessonId) {
+  const script = await getScriptLessonById(lessonId);
+
+  return {
+    lessonId: script.scriptId,
+    title: script.title,
+    description: script.objective || '',
+    lines: (script.lines || []).map((line) => ({
+      lineId: line.lineId,
+      lineNumber: line.lineNumber,
+      speaker: line.speaker,
+      text: line.text,
+      translation: line.translation,
+      pronunciationHint: line.pronunciationHint,
+    })),
+  };
 }
 
 export async function createCoLearningSession(payload = {}) {

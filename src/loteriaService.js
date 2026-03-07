@@ -3,6 +3,12 @@ import { ApiError } from './coLearningService.js';
 import { normalizeLoteriaCatalogSeed } from './data/loteriaCardCatalogSeed.js';
 
 let didSeedCatalog = false;
+const CELL_INDEX_MIN = 0;
+const CELL_INDEX_MAX = 15;
+
+function nowIso() {
+  return new Date().toISOString();
+}
 
 function normalizeString(value) {
   return String(value ?? '').trim();
@@ -76,11 +82,11 @@ export async function startLoteriaLobby(lobbyId, payload = {}) {
     gameId: `game_${normalizedLobbyId}`,
     status: 'active',
     requestedBy: normalizeString(payload.requestedBy) || null,
-    startedAt: new Date().toISOString(),
+    startedAt: nowIso(),
   };
 }
 
-// Compatibility endpoint  for current frontend marks flow.
+// Compatibility endpoint payload for current frontend marks flow.
 export async function submitLoteriaMark(gameId, payload = {}) {
   const normalizedGameId = requireValue(
     gameId,
@@ -90,8 +96,12 @@ export async function submitLoteriaMark(gameId, payload = {}) {
   const userId = requireValue(payload.userId, 'MISSING_USER_ID', 'userId is required.');
   const cardId = requireValue(payload.cardId, 'MISSING_CARD_ID', 'cardId is required.');
   const cellIndex = Number.parseInt(String(payload.cellIndex), 10);
-  if (!Number.isInteger(cellIndex) || cellIndex < 0 || cellIndex > 15) {
-    throw new ApiError(400, 'INVALID_CELL_INDEX', 'cellIndex must be an integer from 0 to 15.');
+  if (!Number.isInteger(cellIndex) || cellIndex < CELL_INDEX_MIN || cellIndex > CELL_INDEX_MAX) {
+    throw new ApiError(
+      400,
+      'INVALID_CELL_INDEX',
+      `cellIndex must be an integer from ${CELL_INDEX_MIN} to ${CELL_INDEX_MAX}.`,
+    );
   }
 
   return {
@@ -100,7 +110,7 @@ export async function submitLoteriaMark(gameId, payload = {}) {
     cardId,
     cellIndex,
     status: 'accepted',
-    markedAt: new Date().toISOString(),
+    markedAt: nowIso(),
   };
 }
 
@@ -117,6 +127,6 @@ export async function declareLoteriaWin(gameId, payload = {}) {
     gameId: normalizedGameId,
     winnerUserId: userId,
     status: 'completed',
-    completedAt: new Date().toISOString(),
+    completedAt: nowIso(),
   };
 }

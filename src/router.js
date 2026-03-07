@@ -3,9 +3,11 @@ import {
   createCoLearningSession,
   formatError,
   getCoLearningSession,
+  getLessonScriptById,
   getScriptLessonById,
   getSessionScript,
   joinCoLearningSession,
+  listLessonSummaries,
   listScriptLessons,
 } from './coLearningService.js';
 
@@ -28,6 +30,22 @@ router.get('/health', (_req, res) => {
 router.get('/api/hello', (_req, res) => {
   res.json({ message: 'Hello from Puente API' });
 });
+
+router.get(
+  '/api/co-learning/lessons',
+  asyncHandler(async (_req, res) => {
+    const lessons = await listLessonSummaries();
+    res.json({ lessons });
+  }),
+);
+
+router.get(
+  '/api/co-learning/lessons/:lessonId/script',
+  asyncHandler(async (req, res) => {
+    const lessonScript = await getLessonScriptById(req.params.lessonId);
+    res.json(lessonScript);
+  }),
+);
 
 router.get(
   '/api/co-learning/scripts',

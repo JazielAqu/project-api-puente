@@ -10,6 +10,7 @@ import {
   listLessonSummaries,
   listScriptLessons,
 } from './coLearningService.js';
+import { listLoteriaCards } from './loteriaService.js';
 
 const router = Router();
 
@@ -30,6 +31,14 @@ router.get('/health', (_req, res) => {
 router.get('/api/hello', (_req, res) => {
   res.json({ message: 'Hello from Puente API' });
 });
+
+router.get(
+  '/api/loteria/cards',
+  asyncHandler(async (_req, res) => {
+    const cards = await listLoteriaCards();
+    res.json({ cards });
+  }),
+);
 
 router.get(
   '/api/co-learning/lessons',

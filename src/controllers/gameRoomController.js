@@ -27,6 +27,7 @@ export function createRoom(socket, data) {
                     status: 'waiting'}
 
     // attach socket to room and emit gameData
+    console.log("Joining: " + code)
     socket.join(code)
     socket.emit('create', rooms[code])
     console.log(rooms)
@@ -62,7 +63,7 @@ export function leaveRoom(socket, data) {
 export function joinRoom(socket, data) {
     // data structured = [code, displayName]
     console.log(data)
-    const roomCode = String(Array.isArray(data) ? data[0] : data ?? '').trim()
+    const roomCode = parseInt(data[0])
     if (!roomCode) {
         return null
     }
@@ -73,6 +74,7 @@ export function joinRoom(socket, data) {
       // check if space in room
       if (room.users.length < room.max) {
         // if valid, join room
+        console.log("Joining: " + roomCode)
         socket.join(roomCode)
         if (!room.users.includes(socket.id)) {
             room.users.push(socket.id)

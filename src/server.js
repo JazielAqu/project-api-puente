@@ -59,8 +59,7 @@ io.on('connection', (socket) => {
       return
     }
 
-    const roomCode = String(Array.isArray(data) ? data[0] : data ?? '').trim()
-    io.to(roomCode).emit('roomUpdate', roomData)
+    io.to(parseInt(data[0])).emit('roomUpdate', roomData)
     // send to socket that just joined, doesn't seem to get it from emit
     socket.emit('roomUpdate', roomData)
   })

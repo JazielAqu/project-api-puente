@@ -10,7 +10,12 @@ import {
   listLessonSummaries,
   listScriptLessons,
 } from './coLearningService.js';
-import { listLoteriaCards } from './loteriaService.js';
+import {
+  declareLoteriaWin,
+  listLoteriaCards,
+  startLoteriaLobby,
+  submitLoteriaMark,
+} from './loteriaService.js';
 
 const router = Router();
 
@@ -37,6 +42,30 @@ router.get(
   asyncHandler(async (_req, res) => {
     const cards = await listLoteriaCards();
     res.json({ cards });
+  }),
+);
+
+router.post(
+  '/api/loteria/lobbies/:lobbyId/start',
+  asyncHandler(async (req, res) => {
+    const payload = await startLoteriaLobby(req.params.lobbyId, req.body || {});
+    res.json(payload);
+  }),
+);
+
+router.post(
+  '/api/loteria/games/:gameId/marks',
+  asyncHandler(async (req, res) => {
+    const payload = await submitLoteriaMark(req.params.gameId, req.body || {});
+    res.status(202).json(payload);
+  }),
+);
+
+router.post(
+  '/api/loteria/games/:gameId/declare-win',
+  asyncHandler(async (req, res) => {
+    const payload = await declareLoteriaWin(req.params.gameId, req.body || {});
+    res.json(payload);
   }),
 );
 

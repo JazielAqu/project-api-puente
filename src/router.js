@@ -11,7 +11,10 @@ import {
   listScriptLessons,
 } from './coLearningService.js';
 import {
+  createLoteriaLobby,
   declareLoteriaWin,
+  getLoteriaLobby,
+  joinLoteriaLobby,
   listLoteriaCards,
   startLoteriaLobby,
   submitLoteriaMark,
@@ -42,6 +45,30 @@ router.get(
   asyncHandler(async (_req, res) => {
     const cards = await listLoteriaCards();
     res.json({ cards });
+  }),
+);
+
+router.post(
+  '/api/loteria/lobbies',
+  asyncHandler(async (req, res) => {
+    const lobby = await createLoteriaLobby(req.body || {});
+    res.status(201).json(lobby);
+  }),
+);
+
+router.get(
+  '/api/loteria/lobbies/:lobbyId',
+  asyncHandler(async (req, res) => {
+    const lobby = await getLoteriaLobby(req.params.lobbyId);
+    res.json(lobby);
+  }),
+);
+
+router.post(
+  '/api/loteria/lobbies/:lobbyId/join',
+  asyncHandler(async (req, res) => {
+    const lobby = await joinLoteriaLobby(req.params.lobbyId, req.body || {});
+    res.json(lobby);
   }),
 );
 

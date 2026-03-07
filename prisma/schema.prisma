@@ -32,16 +32,16 @@ enum CoLearningSessionStatus {
 }
 
 model CoLearningScriptLesson {
-  scriptId          Int                    @id
-  title             String
-  topic             String
-  objective         String?
-  difficulty        String?
-  estimatedMinutes  Int?
-  createdAt         DateTime               @default(now())
-  updatedAt         DateTime               @updatedAt
-  lines             CoLearningScriptLine[]
-  sessions          CoLearningSession[]
+  scriptId         Int                    @id
+  title            String
+  topic            String
+  objective        String?
+  difficulty       String?
+  estimatedMinutes Int?
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+  lines            CoLearningScriptLine[]
+  sessions         CoLearningSession[]
 }
 
 model CoLearningScriptLine {
@@ -98,4 +98,119 @@ model CoLearningTurn {
   session       CoLearningSession @relation(fields: [sessionId], references: [sessionId], onDelete: Cascade)
 
   @@index([sessionId, createdAt])
+}
+
+enum LoteriaLobbyStatus {
+  waiting
+  locked
+  cancelled
+}
+
+enum LoteriaGameStatus {
+  active
+  completed
+  cancelled
+}
+
+enum LoteriaWinRule {
+  line_4
+}
+
+model LoteriaCardCatalog {
+  id          String                 @id @default(cuid())
+  code        String                 @unique
+  displayName String
+  imageKey    String
+  imageUrl    String?
+  isActive    Boolean                @default(true)
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+  deckEntries LoteriaGameDeck[]
+  boardCells  LoteriaGameBoardCell[]
+
+  @@index([isActive])
+}
+
+model LoteriaLobby {
+  id         String               @id @default(cuid())
+  hostUserId String
+  status     LoteriaLobbyStatus   @default(waiting)
+  maxPlayers Int
+  createdAt  DateTime             @default(now())
+  updatedAt  DateTime             @updatedAt
+  players    LoteriaLobbyPlayer[]
+  games      LoteriaGame[]
+
+  @@index([status])
+}
+
+model LoteriaLobbyPlayer {
+  id          String       @id @default(cuid())
+  lobbyId     String
+  userId      String
+  displayName String
+  joinedAt    DateTime     @default(now())
+  lobby       LoteriaLobby @relation(fields: [lobbyId], references: [id], onDelete: Cascade)
+
+  @@unique([lobbyId, userId])
+  @@index([lobbyId])
+}
+
+model LoteriaGame {
+  id          String             @id @default(cuid())
+  lobbyId     String
+  status      LoteriaGameStatus  @default(active)
+  winRule     LoteriaWinRule     @default(line_4)
+  startedAt   DateTime           @default(now())
+  completedAt DateTime?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  lobby       LoteriaLobby       @relation(fields: [lobbyId], references: [id], onDelete: Cascade)
+  deckEntries LoteriaGameDeck[]
+  boards      LoteriaGameBoard[]
+
+  @@index([lobbyId])
+  @@index([status])
+}
+
+model LoteriaGameDeck {
+  id        String             @id @default(cuid())
+  gameId    String
+  drawIndex Int
+  cardId    String
+  calledAt  DateTime?
+  game      LoteriaGame        @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  card      LoteriaCardCatalog @relation(fields: [cardId], references: [id], onDelete: Restrict)
+
+  @@unique([gameId, drawIndex])
+  @@unique([gameId, cardId])
+  @@index([gameId, drawIndex])
+}
+
+model LoteriaGameBoard {
+  id        String                 @id @default(cuid())
+  gameId    String
+  userId    String
+  boardSize Int                    @default(4)
+  createdAt DateTime               @default(now())
+  game      LoteriaGame            @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  cells     LoteriaGameBoardCell[]
+
+  @@unique([gameId, userId])
+  @@index([gameId])
+}
+
+model LoteriaGameBoardCell {
+  id        String             @id @default(cuid())
+  boardId   String
+  cellIndex Int
+  rowIndex  Int
+  colIndex  Int
+  cardId    String
+  board     LoteriaGameBoard   @relation(fields: [boardId], references: [id], onDelete: Cascade)
+  card      LoteriaCardCatalog @relation(fields: [cardId], references: [id], onDelete: Restrict)
+
+  @@unique([boardId, cellIndex])
+  @@unique([boardId, cardId])
+  @@index([boardId, rowIndex, colIndex])
 }

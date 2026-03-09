@@ -74,6 +74,14 @@ function mapLobby(lobby) {
   };
 }
 
+function parseDrawIndex(value) {
+  const parsed = Number.parseInt(String(value), 10);
+  if (!Number.isInteger(parsed) || parsed < 0) {
+    throw new ApiError(400, 'INVALID_DRAW_INDEX', 'drawIndex must be a non-negative integer.');
+  }
+  return parsed;
+}
+
 async function ensureCatalogSeeded() {
   if (didSeedCatalog) {
     return;
@@ -118,6 +126,48 @@ async function requireLobbyRecord(lobbyId) {
   }
 
   return lobby;
+}
+
+async function requireGameRecord(gameId) {
+  const normalizedGameId = requireValue(
+    gameId,
+    'MISSING_GAME_ID',
+    'gameId is required.',
+  );
+
+  const game = await prisma.loteriaGame.findUnique({
+    where: { id: normalizedGameId },
+  });
+
+  if (!game) {
+    throw new ApiError(404, 'GAME_NOT_FOUND', `Loteria game ${normalizedGameId} was not found.`);
+  }
+
+  return game;
+}
+
+async function resolveCatalogCard(cardReference) {
+  const normalizedCardReference = requireValue(
+    cardReference,
+    'MISSING_CARD_ID',
+    'cardId is required.',
+  );
+
+  const byId = await prisma.loteriaCardCatalog.findUnique({
+    where: { id: normalizedCardReference },
+  });
+  if (byId) return byId;
+
+  const byCode = await prisma.loteriaCardCatalog.findUnique({
+    where: { code: normalizedCardReference },
+  });
+  if (byCode) return byCode;
+
+  throw new ApiError(
+    404,
+    'CARD_NOT_FOUND',
+    `Loteria card ${normalizedCardReference} was not found in catalog.`,
+  );
 }
 
 function nextLobbyCode() {
@@ -268,6 +318,119 @@ export async function startLoteriaLobby(lobbyId, payload = {}) {
     requestedBy: normalizeString(payload.requestedBy) || null,
     startedAt: game.startedAt || nowIso(),
     completedAt: game.completedAt || null,
+  };
+}
+
+// Compatibility endpoint payload for current frontend card-call flow.
+export async function submitLoteriaCallCard(gameId, payload = {}) {
+  const normalizedGameId = requireValue(
+    gameId,
+    'MISSING_GAME_ID',
+    'gameId is required to call a loteria card.',
+  );
+  const userId = requireValue(payload.userId, 'MISSING_USER_ID', 'userId is required.');
+  const drawIndex = parseDrawIndex(payload.drawIndex);
+
+  await ensureCatalogSeeded();
+  const game = await requireGameRecord(normalizedGameId);
+  if (game.status !== 'active') {
+    throw new ApiError(409, 'GAME_NOT_ACTIVE', 'Cannot call a card for a non-active game.');
+  }
+
+  const card = await resolveCatalogCard(payload.cardId);
+
+  const existingByIndex = await prisma.loteriaGameDeck.findUnique({
+    where: {
+      gameId_drawIndex: {
+        gameId: normalizedGameId,
+        drawIndex,
+      },
+    },
+  });
+
+  if (existingByIndex) {
+    if (existingByIndex.cardId !== card.id) {
+      throw new ApiError(
+        409,
+        'DRAW_INDEX_CONFLICT',
+        `Draw index ${drawIndex} is already associated with a different card.`,
+      );
+    }
+
+    const calledAt = existingByIndex.calledAt || new Date();
+    if (!existingByIndex.calledAt) {
+      await prisma.loteriaGameDeck.update({
+        where: { id: existingByIndex.id },
+        data: { calledAt },
+      });
+    }
+
+    return {
+      gameId: normalizedGameId,
+      drawIndex,
+      cardId: card.code,
+      catalogCardId: card.id,
+      calledBy: userId,
+      status: 'accepted',
+      calledAt,
+    };
+  }
+
+  const existingByCard = await prisma.loteriaGameDeck.findUnique({
+    where: {
+      gameId_cardId: {
+        gameId: normalizedGameId,
+        cardId: card.id,
+      },
+    },
+  });
+
+  if (existingByCard) {
+    if (existingByCard.drawIndex !== drawIndex) {
+      throw new ApiError(
+        409,
+        'CARD_ALREADY_CALLED',
+        `Card ${card.code} was already called at draw index ${existingByCard.drawIndex}.`,
+      );
+    }
+
+    const calledAt = existingByCard.calledAt || new Date();
+    if (!existingByCard.calledAt) {
+      await prisma.loteriaGameDeck.update({
+        where: { id: existingByCard.id },
+        data: { calledAt },
+      });
+    }
+
+    return {
+      gameId: normalizedGameId,
+      drawIndex,
+      cardId: card.code,
+      catalogCardId: card.id,
+      calledBy: userId,
+      status: 'accepted',
+      calledAt,
+    };
+  }
+
+  const calledAt = new Date();
+  await prisma.loteriaGameDeck.create({
+    data: {
+      gameId: normalizedGameId,
+      drawIndex,
+      cardId: card.id,
+      calledAt,
+    },
+  });
+
+  return {
+    gameId: normalizedGameId,
+    drawIndex,
+    cardId: card.code,
+    catalogCardId: card.id,
+    calledBy: userId,
+    status: 'accepted',
+    calledAt,
   };
 }
 

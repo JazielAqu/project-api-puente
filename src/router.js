@@ -16,6 +16,7 @@ import {
   getLoteriaLobby,
   joinLoteriaLobby,
   listLoteriaCards,
+  submitLoteriaCallCard,
   startLoteriaLobby,
   submitLoteriaMark,
 } from './loteriaService.js';
@@ -77,6 +78,14 @@ router.post(
   asyncHandler(async (req, res) => {
     const payload = await startLoteriaLobby(req.params.lobbyId, req.body || {});
     res.json(payload);
+  }),
+);
+
+router.post(
+  '/api/loteria/games/:gameId/call-card',
+  asyncHandler(async (req, res) => {
+    const payload = await submitLoteriaCallCard(req.params.gameId, req.body || {});
+    res.status(202).json(payload);
   }),
 );
 

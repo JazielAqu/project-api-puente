@@ -372,6 +372,54 @@ export async function startLoteriaLobby(lobbyId, payload = {}) {
   };
 }
 
+export async function getLoteriaCalledCards(gameId) {
+  const normalizedGameId = requireValue(
+    gameId,
+    'MISSING_GAME_ID',
+    'gameId is required to list called loteria cards.',
+  );
+  const game = await requireGameRecord(normalizedGameId);
+
+  const deckEntries = await prisma.loteriaGameDeck.findMany({
+    where: {
+      gameId: normalizedGameId,
+      calledAt: {
+        not: null,
+      },
+    },
+    include: {
+      card: {
+        select: {
+          id: true,
+          code: true,
+          displayName: true,
+          imageKey: true,
+          imageUrl: true,
+        },
+      },
+    },
+    orderBy: { drawIndex: 'asc' },
+  });
+
+  const calledCards = deckEntries.map((entry) => ({
+    drawIndex: entry.drawIndex,
+    cardId: entry.card.code,
+    catalogCardId: entry.card.id,
+    displayName: entry.card.displayName,
+    imageKey: entry.card.imageKey,
+    imageUrl: entry.card.imageUrl,
+    calledAt: entry.calledAt,
+  }));
+
+  return {
+    gameId: normalizedGameId,
+    status: game.status,
+    drawCount: calledCards.length,
+    currentCardId: calledCards.length > 0 ? calledCards[calledCards.length - 1].cardId : null,
+    calledCards,
+  };
+}
+
 // Compatibility endpoint payload for current frontend card-call flow.
 export async function submitLoteriaCallCard(gameId, payload = {}) {
   const normalizedGameId = requireValue(
@@ -420,6 +468,46 @@ export async function submitLoteriaCallCard(gameId, payload = {}) {
 
   if (game.status !== 'active') {
     throw new ApiError(409, 'GAME_NOT_ACTIVE', 'Cannot call a card for a non-active game.');
+  }
+
+  const lobby = await prisma.loteriaLobby.findUnique({
+    where: { id: game.lobbyId },
+    select: {
+      id: true,
+      hostUserId: true,
+    },
+  });
+
+  if (!lobby) {
+    throw new ApiError(404, 'LOBBY_NOT_FOUND', `Loteria lobby ${game.lobbyId} was not found.`);
+  }
+
+  if (normalizeString(userId) !== normalizeString(lobby.hostUserId)) {
+    throw new ApiError(
+      403,
+      'ONLY_HOST_CAN_CALL_CARD',
+      'Only the host can call the next loteria card.',
+    );
+  }
+
+  const latestCalled = await prisma.loteriaGameDeck.findFirst({
+    where: {
+      gameId: normalizedGameId,
+      calledAt: {
+        not: null,
+      },
+    },
+    orderBy: { drawIndex: 'desc' },
+    select: { drawIndex: true },
+  });
+
+  const expectedDrawIndex = latestCalled ? latestCalled.drawIndex + 1 : 0;
+  if (drawIndex > expectedDrawIndex) {
+    throw new ApiError(
+      409,
+      'DRAW_INDEX_OUT_OF_ORDER',
+      `Expected drawIndex ${expectedDrawIndex} but received ${drawIndex}.`,
+    );
   }
 
   const card = await resolveCatalogCard(payload.cardId);

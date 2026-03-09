@@ -13,6 +13,7 @@ import {
 import {
   createLoteriaLobby,
   declareLoteriaWin,
+  getLoteriaCalledCards,
   getLoteriaLobby,
   joinLoteriaLobby,
   listLoteriaCards,
@@ -77,6 +78,14 @@ router.post(
   '/api/loteria/lobbies/:lobbyId/start',
   asyncHandler(async (req, res) => {
     const payload = await startLoteriaLobby(req.params.lobbyId, req.body || {});
+    res.json(payload);
+  }),
+);
+
+router.get(
+  '/api/loteria/games/:gameId/calls',
+  asyncHandler(async (req, res) => {
+    const payload = await getLoteriaCalledCards(req.params.gameId);
     res.json(payload);
   }),
 );

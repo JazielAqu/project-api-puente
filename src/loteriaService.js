@@ -128,6 +128,56 @@ async function requireLobbyRecord(lobbyId) {
   return lobby;
 }
 
+function inferLobbyIdFromGameId(gameId) {
+  const normalizedGameId = normalizeString(gameId);
+  if (!normalizedGameId.startsWith('game_')) {
+    return '';
+  }
+  return normalizedGameId.slice('game_'.length);
+}
+
+async function ensureCompatibilityLobby(lobbyId, hostUserId = 'host_local') {
+  const normalizedLobbyId = requireValue(
+    lobbyId,
+    'MISSING_LOBBY_ID',
+    'lobbyId is required.',
+  );
+  const normalizedHostUserId = normalizeString(hostUserId) || 'host_local';
+
+  try {
+    return await requireLobbyRecord(normalizedLobbyId);
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.code !== 'LOBBY_NOT_FOUND') {
+      throw error;
+    }
+  }
+
+  try {
+    return await prisma.loteriaLobby.create({
+      data: {
+        id: normalizedLobbyId,
+        hostUserId: normalizedHostUserId,
+        status: 'waiting',
+        maxPlayers: DEFAULT_MAX_PLAYERS,
+        players: {
+          create: {
+            userId: normalizedHostUserId,
+            displayName: normalizedHostUserId === 'host_local' ? 'You (Host)' : normalizedHostUserId,
+          },
+        },
+      },
+      include: {
+        players: {
+          orderBy: { joinedAt: 'asc' },
+        },
+      },
+    });
+  } catch (_error) {
+    // If another request created the lobby concurrently, load that row.
+    return requireLobbyRecord(normalizedLobbyId);
+  }
+}
+
 async function requireGameRecord(gameId) {
   const normalizedGameId = requireValue(
     gameId,
@@ -285,7 +335,8 @@ export async function joinLoteriaLobby(lobbyId, payload = {}) {
 
 // Compatibility endpoint payload for current frontend lobby-start flow.
 export async function startLoteriaLobby(lobbyId, payload = {}) {
-  const lobby = await requireLobbyRecord(lobbyId);
+  const requestedBy = normalizeString(payload.requestedBy) || 'host_local';
+  const lobby = await ensureCompatibilityLobby(lobbyId, requestedBy);
   if (lobby.status === 'cancelled') {
     throw new ApiError(409, 'LOBBY_CANCELLED', 'Lobby is cancelled and cannot be started.');
   }
@@ -315,7 +366,7 @@ export async function startLoteriaLobby(lobbyId, payload = {}) {
     lobbyId: lobby.id,
     gameId: game.id,
     status: game.status,
-    requestedBy: normalizeString(payload.requestedBy) || null,
+    requestedBy,
     startedAt: game.startedAt || nowIso(),
     completedAt: game.completedAt || null,
   };
@@ -332,7 +383,41 @@ export async function submitLoteriaCallCard(gameId, payload = {}) {
   const drawIndex = parseDrawIndex(payload.drawIndex);
 
   await ensureCatalogSeeded();
-  const game = await requireGameRecord(normalizedGameId);
+  let game;
+  try {
+    game = await requireGameRecord(normalizedGameId);
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.code !== 'GAME_NOT_FOUND') {
+      throw error;
+    }
+
+    const inferredLobbyId = inferLobbyIdFromGameId(normalizedGameId);
+    if (!inferredLobbyId) {
+      throw error;
+    }
+
+    const lobby = await ensureCompatibilityLobby(inferredLobbyId, userId);
+    try {
+      game = await prisma.loteriaGame.create({
+        data: {
+          id: normalizedGameId,
+          lobbyId: lobby.id,
+          status: 'active',
+          winRule: 'line_4',
+        },
+      });
+    } catch (_createError) {
+      game = await requireGameRecord(normalizedGameId);
+    }
+
+    if (lobby.status !== 'locked') {
+      await prisma.loteriaLobby.update({
+        where: { id: lobby.id },
+        data: { status: 'locked' },
+      });
+    }
+  }
+
   if (game.status !== 'active') {
     throw new ApiError(409, 'GAME_NOT_ACTIVE', 'Cannot call a card for a non-active game.');
   }

@@ -70,6 +70,108 @@ const DEFAULT_SCRIPTS = [
       },
     ],
   },
+  {
+    scriptId: 103,
+    title: 'El Gato Gerente',
+    topic: 'Mascotas',
+    objective: 'Practice describing pets and reacting to something silly.',
+    difficulty: 'Beginner',
+    estimatedMinutes: 6,
+    lines: [
+      {
+        lineNumber: 1,
+        speaker: 'Parent',
+        text: 'Tu gato esta sentado en mi computadora otra vez.',
+        translation: 'Your cat is sitting on my computer again.',
+      },
+      {
+        lineNumber: 2,
+        speaker: 'Child',
+        text: 'Claro, porque el es el gerente de la casa.',
+        translation: 'Of course, because he is the manager of the house.',
+      },
+      {
+        lineNumber: 3,
+        speaker: 'Parent',
+        text: 'Entonces dile a tu gerente que apruebe mi descanso.',
+        translation: 'Then tell your manager to approve my break.',
+      },
+      {
+        lineNumber: 4,
+        speaker: 'Child',
+        text: 'Dice que si, pero solo si le damos atun.',
+        translation: 'He says yes, but only if we give him tuna.',
+      },
+    ],
+  },
+  {
+    scriptId: 104,
+    title: 'Tacos Espaciales',
+    topic: 'Comida',
+    objective: 'Practice food vocabulary with a playful conversation.',
+    difficulty: 'Beginner',
+    estimatedMinutes: 7,
+    lines: [
+      {
+        lineNumber: 1,
+        speaker: 'Child',
+        text: 'Mama, si vamos a Marte, podemos llevar tacos?',
+        translation: 'Mom, if we go to Mars, can we bring tacos?',
+      },
+      {
+        lineNumber: 2,
+        speaker: 'Parent',
+        text: 'Si, pero los aliens van a pedir salsa extra.',
+        translation: 'Yes, but the aliens will ask for extra salsa.',
+      },
+      {
+        lineNumber: 3,
+        speaker: 'Child',
+        text: 'Perfecto, yo vendo tacos y me hago millonario.',
+        translation: 'Perfect, I will sell tacos and become a millionaire.',
+      },
+      {
+        lineNumber: 4,
+        speaker: 'Parent',
+        text: 'Muy bien, pero primero limpia tu cuarto en la Tierra.',
+        translation: 'Very good, but first clean your room on Earth.',
+      },
+    ],
+  },
+  {
+    scriptId: 105,
+    title: 'La Tarea Desaparecida',
+    topic: 'Escuela',
+    objective: 'Practice school phrases and making excuses in a funny way.',
+    difficulty: 'Beginner',
+    estimatedMinutes: 6,
+    lines: [
+      {
+        lineNumber: 1,
+        speaker: 'Parent',
+        text: 'Donde esta tu tarea de matematicas?',
+        translation: 'Where is your math homework?',
+      },
+      {
+        lineNumber: 2,
+        speaker: 'Child',
+        text: 'Creo que huyo porque tenia demasiados numeros.',
+        translation: 'I think it ran away because it had too many numbers.',
+      },
+      {
+        lineNumber: 3,
+        speaker: 'Parent',
+        text: 'Que casualidad, tu lapiz tambien parece muy cansado.',
+        translation: 'What a coincidence, your pencil also looks very tired.',
+      },
+      {
+        lineNumber: 4,
+        speaker: 'Child',
+        text: 'Si, necesitamos galletas para continuar la investigacion.',
+        translation: 'Yes, we need cookies to continue the investigation.',
+      },
+    ],
+  },
 ];
 
 let didSeedDefaultScripts = false;
